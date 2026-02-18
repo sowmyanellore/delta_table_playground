@@ -29,6 +29,7 @@ from delta import DeltaTable
 
 from web_events_generator import generate_web_events
 from databricks_utils import get_spark, get_base_path, cleanup_path, stop_spark_if_local, is_databricks
+import time
 
 def get_table_file_stats(spark, table_path):
     """Get statistics about the files in a Delta table."""

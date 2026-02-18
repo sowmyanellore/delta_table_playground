@@ -162,13 +162,19 @@ def main():
     First, let's do a DRY RUN to see what would be deleted:
     """)
     
+    # Set table retention to 0 hours to allow VACUUM with 0 hours
+    print("\n⚠️  Setting table retention to 0 hours (FOR DEMO ONLY!)...")
+    spark.sql(f"""
+        ALTER TABLE delta.`{table_path}` 
+        SET TBLPROPERTIES ('delta.deletedFileRetentionDuration' = 'interval 0 hours')
+    """)
+    print("✓ Table retention set to 0 hours")
+    
     print("\nDry run VACUUM with 0 hours retention:")
     print("(In production, NEVER use 0 hours - use at least 168 hours/7 days)")
-    
     dry_run_result = spark.sql(f"""
         VACUUM delta.`{table_path}` RETAIN 0 HOURS DRY RUN
     """)
-    
     print("\nFiles that WOULD be deleted:")
     dry_run_result.show(truncate=False)
     files_to_delete = dry_run_result.count()

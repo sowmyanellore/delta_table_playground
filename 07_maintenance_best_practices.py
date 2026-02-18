@@ -206,17 +206,13 @@ def run_maintenance_workflow(spark, table_path, options=None):
     
     if analyze_stats:
         print("\n📈 Step 4: Computing statistics...")
-        start = time.time()
-        
-        spark.sql(f"ANALYZE TABLE delta.`{table_path}` COMPUTE STATISTICS")
-        
-        elapsed = time.time() - start
+        print("   (Skipped for path-based tables - ANALYZE TABLE requires registered tables)")
         results['steps'].append({
             'name': 'ANALYZE',
-            'duration_seconds': elapsed,
-            'success': True
+            'duration_seconds': 0,
+            'success': True,
+            'skipped': True
         })
-        print(f"   ✓ Completed in {elapsed:.2f} seconds")
     
     print("\n📊 Step 5: Running final health check...")
     health_report_final = health_checker.analyze_and_recommend()
@@ -257,11 +253,12 @@ def main():
     
     print(f"✓ Created table with {num_batches} small file batches")
     
+    # Add a few deterministic update operations to create more versions
     delta_table = DeltaTable.forPath(spark, table_path)
-    for _ in range(5):
+    for i in range(5):
         delta_table.update(
-            condition=expr("rand() < 0.1"),
-            set={"event_type": lit("updated_event")}
+            condition=col("event_type") == "page_view",
+            set={"event_type": lit(f"page_view_v{i}")}
         )
     print("✓ Added 5 update operations")
     
@@ -311,7 +308,7 @@ def main():
     maintenance_options = {
         'run_optimize': True,
         'run_vacuum': True,
-        'vacuum_retain_hours': 0,  # For demo only - use 168+ in production!
+        'vacuum_retain_hours': 168,  # For demo only - use 168+ in production!
         'zorder_columns': ['region', 'device_type'],
         'analyze_stats': True
     }

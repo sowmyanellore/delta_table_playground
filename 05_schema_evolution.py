@@ -137,10 +137,17 @@ def main():
         (1005, "eve@academy.example.com", "Eve Davis", 95, "CA", "Mobile"),
     ]
     
-    df_new = spark.createDataFrame(
-        new_data_with_extra,
-        ["user_id", "email", "name", "total_events", "country", "preferred_device"]
-    )
+    # Define schema with matching nullability for user_id
+    schema_with_extra = StructType([
+        StructField("user_id", IntegerType(), False),  # Match existing NOT NULL constraint
+        StructField("email", StringType(), True),
+        StructField("name", StringType(), True),
+        StructField("total_events", IntegerType(), True),
+        StructField("country", StringType(), True),
+        StructField("preferred_device", StringType(), True),
+    ])
+    
+    df_new = spark.createDataFrame(new_data_with_extra, schema_with_extra)
     
     print("\nWriting data with new columns using mergeSchema=true...")
     df_new.write.format("delta") \
@@ -342,8 +349,8 @@ def main():
     print("-" * 70)
     
     print("""
-    MERGE operations can also evolve schema when combined with
-    spark.conf.set("spark.databricks.delta.schema.autoMerge.enabled", "true")
+    MERGE operations require explicit schema evolution.
+    We'll first add the new column, then perform the MERGE.
     
     This is useful for:
     - CDC (Change Data Capture) pipelines
@@ -351,7 +358,13 @@ def main():
     - ETL processes with evolving sources
     """)
     
-    spark.conf.set("spark.databricks.delta.schema.autoMerge.enabled", "true")
+    # Add the membership_tier column before MERGE
+    print("\nAdding 'membership_tier' column via ALTER TABLE...")
+    spark.sql(f"""
+        ALTER TABLE delta.`{table_path}` 
+        ADD COLUMN membership_tier STRING COMMENT 'User membership tier'
+    """)
+    print("✓ Column added")
     
     source_data = [
         (1001, "alice@academy.example.com", "Alice Smith", 50, 4, True, 
@@ -380,7 +393,7 @@ def main():
     
     df_source = spark.createDataFrame(source_data, source_schema)
     
-    print("\nPerforming MERGE with schema evolution (new 'membership_tier' column)...")
+    print("\nPerforming MERGE with new 'membership_tier' column...")
     
     delta_table = DeltaTable.forPath(spark, table_path)
     
@@ -391,7 +404,7 @@ def main():
      .whenNotMatchedInsertAll() \
      .execute()
     
-    print("\n✓ MERGE completed with schema evolution!")
+    print("\n✓ MERGE completed!")
     print("\nFinal Schema:")
     spark.read.format("delta").load(table_path).printSchema()
     
