@@ -54,7 +54,7 @@ def get_base_path(subdir=""):
     """
     Get base path for Delta tables.
     
-    In Databricks: Uses /tmp/delta_lake_demo (DBFS)
+    In Databricks: Uses Unity Catalog Volume (/Volumes/tabular/dataexpert/delta_demo)
     Locally: Uses ./delta_tables
     
     Args:
@@ -64,7 +64,8 @@ def get_base_path(subdir=""):
         Path string for storing Delta tables
     """
     if is_databricks():
-        base = "/tmp/delta_lake_demo"
+        # Use Unity Catalog Volume in tabular.dataexpert
+        base = "/Volumes/tabular/dataexpert/delta_demo"
     else:
         base = "./delta_tables"
         os.makedirs(base, exist_ok=True)

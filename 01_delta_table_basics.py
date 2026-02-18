@@ -45,7 +45,7 @@ def main():
     df.select("event_id", "event_time", "event_type", "url_path", "user_id", "device_type", "region").show(10, truncate=False)
     print(f"\nSchema:\n{df.schema.simpleString()}")
     
-    table_path = f"{base_path}/web_events"
+    table_path = f"{base_path}/rajesh_web_events"
     print(f"\nWriting Delta table to: {table_path}")
     
     df.write.format("delta") \
