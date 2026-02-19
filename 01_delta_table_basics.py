@@ -45,7 +45,7 @@ def main():
     df.select("event_id", "event_time", "event_type", "url_path", "user_id", "device_type", "region").show(10, truncate=False)
     print(f"\nSchema:\n{df.schema.simpleString()}")
     
-    table_path = f"{base_path}/web_events"
+    table_path = f"{base_path}/web_events_sfa"
     print(f"\nWriting Delta table to: {table_path}")
     
     df.write.format("delta") \
@@ -80,9 +80,15 @@ def main():
     
     print("\nTable History (first operation):")
     delta_table.history().select(
-        "version", "timestamp", "operation", "operationParameters"
-    ).show(truncate=False)
+        "version","userId","user", "timestamp", "operation", "operationParameters"
+    ).orderBy(col("timestamp").desc()).show(truncate=False)
+
+    # delta_table.history().show(truncate=False)
     
+
+
+
+
     print("\n" + "=" * 60)
     print("Web Events Analytics")
     print("=" * 60)
