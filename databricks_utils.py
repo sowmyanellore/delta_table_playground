@@ -64,7 +64,7 @@ def get_base_path(subdir=""):
         Path string for storing Delta tables
     """
     if is_databricks():
-        base = "/Volumes/main/default/delta_lake_demo"
+        base = "/Volumes/tabular/dataexpert/himanshu_agrawal"
     else:
         base = "./delta_tables"
         os.makedirs(base, exist_ok=True)
